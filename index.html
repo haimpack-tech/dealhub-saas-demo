@@ -72,13 +72,13 @@
           <div class="flex md:hidden justify-center">
               <div class="inline-flex bg-slate-200/70 rounded-full p-1 gap-1">
                   <button type="button" id="mBillMonthly" onclick="setBilling('Monthly')" class="px-5 py-2 rounded-full text-xs font-black transition-colors bg-white text-slate-900 shadow-sm">Monthly</button>
-                  <button type="button" id="mBillAnnual" onclick="setBilling('Annual')" class="px-5 py-2 rounded-full text-xs font-black transition-colors text-slate-500">Annual<span id="mAnnualDiscTag" class="text-[#0e8a99]"></span></button>
+                  <button type="button" id="mBillAnnual" onclick="setBilling('Annual')" class="px-5 py-2 rounded-full text-xs font-black transition-colors text-slate-500">Yearly<span id="mAnnualDiscTag" class="hidden ml-1.5 px-2 py-0.5 rounded-full bg-[#17b0c4] text-white text-[10px] font-black"></span></button>
               </div>
           </div>
 
           <!-- Configuration strip: co-locates Users + billing with the pricing cards they drive (like the Google Workspace pattern). -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex flex-wrap items-center justify-between gap-4">
-              <div class="flex items-center gap-3">
+              <div class="hidden md:flex items-center gap-3">
                   <span class="text-sm md:text-xs font-black uppercase tracking-wide text-[#0e8a99] bg-[#e6f7f9] px-3 py-1.5 md:px-2.5 md:py-1 rounded-md">Users</span>
                   <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden">
                       <button type="button" onclick="stepUsers(-1)" class="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center text-slate-500 hover:bg-slate-100 active:bg-slate-200 transition-colors" aria-label="Decrease users"><i class="fa-solid fa-minus text-sm md:text-xs"></i></button>
@@ -89,12 +89,13 @@
                   <span class="hidden lg:inline text-[11px] text-slate-400">Prices update across all plans</span>
               </div>
 
-              <!-- Mobile only: quick-pick user counts -->
-              <div class="flex md:hidden w-full gap-2">
-                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="10" onclick="setUsers(10)">10</button>
-                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="25" onclick="setUsers(25)">25</button>
-                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="50" onclick="setUsers(50)">50</button>
-                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="100" onclick="setUsers(100)">100</button>
+              <!-- Mobile only: users slider, 10 to 100, default 20 -->
+              <div class="md:hidden w-full">
+                  <div class="flex justify-between items-baseline mb-3">
+                      <span class="text-sm text-slate-500 font-medium">Users</span>
+                      <span id="mUsersVal" class="text-base font-black text-slate-900">20</span>
+                  </div>
+                  <input type="range" id="userSlider" min="10" max="100" step="1" value="20" oninput="setUsersFromSlider(this.value)" class="w-full" style="accent-color:#17b0c4">
               </div>
 
               <div class="hidden md:flex items-center gap-3">
@@ -110,13 +111,6 @@
                       </span>
                   </span>
               </div>
-          </div>
-
-          <!-- Mobile: plan tabs above a swipeable carousel. Tablet/desktop: three cards side by side. -->
-          <div class="flex md:hidden gap-2" role="tablist">
-              <button type="button" class="tier-tab tier-tab-active flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600 transition-colors" onclick="goToTier(0)">Startup</button>
-              <button type="button" class="tier-tab flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600 transition-colors" onclick="goToTier(1)">Business</button>
-              <button type="button" class="tier-tab flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600 transition-colors" onclick="goToTier(2)">Enterprise</button>
           </div>
 
           <div id="tierCarousel" class="flex md:grid md:grid-cols-3 gap-4 lg:flex-1 overflow-x-auto snap-x snap-mandatory md:overflow-visible py-2 md:py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -717,7 +711,19 @@
         function syncBillSeg(annual) {
             document.getElementById('mBillMonthly').className = billSegClass(!annual);
             document.getElementById('mBillAnnual').className = billSegClass(annual);
-            document.getElementById('mAnnualDiscTag').innerText = annual ? document.getElementById('annualDiscTag').innerText : '';
+            setBadge(annual ? document.getElementById('annualDiscTag').innerText : '');
+        }
+        // Show the live discount as a badge on the Yearly pill, e.g. "-24%". Hidden when there is none.
+        function setBadge(raw) {
+            const el = document.getElementById('mAnnualDiscTag');
+            const t = (raw || '').replace(/[()]/g, '').trim();
+            el.innerText = t;
+            el.classList.toggle('hidden', !t);
+        }
+        function setUsersFromSlider(v) {
+            document.getElementById('userCount').value = v;
+            document.getElementById('mUsersVal').innerText = v;
+            updateUserCount(v);
         }
         // Mirror the summary's total, Generate button and annual tag into the sticky bar.
         function syncMobileBar() {
@@ -728,7 +734,7 @@
             bar.classList.toggle('bg-green-600', !!dealroomLink);
             bar.classList.toggle('bg-[#17b0c4]', !dealroomLink);
             document.getElementById('mBarMonthly').innerText = document.getElementById('final-monthly').innerText;
-            document.getElementById('mAnnualDiscTag').innerText = document.getElementById('annualDiscTag').innerText;
+            setBadge(document.getElementById('annualDiscTag').innerText);
         }
         function setUsers(n) {
             document.getElementById('userCount').value = n;
@@ -756,6 +762,13 @@
         }, { passive: true });
 
         // ---- Init -------------------------------------------------------------------
+        if (window.matchMedia('(max-width: 767px)').matches) {
+            // Mobile only: default to 20 users, shown on the slider.
+            state.users = 20;
+            document.getElementById('userCount').value = 20;
+            document.getElementById('userSlider').value = 20;
+            document.getElementById('mUsersVal').innerText = 20;
+        }
         updateTierPricing();
         fetchTierPrices();
         syncUserChips();
