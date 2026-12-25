@@ -21,6 +21,17 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .pulse-soft { animation: pulseSoft 1.2s ease-in-out infinite; }
         .tier-tab-active { background: #17b0c4 !important; border-color: #17b0c4 !important; color: #ffffff !important; }
+        .chip-active { background: #17b0c4 !important; border-color: #17b0c4 !important; color: #ffffff !important; }
+        .tier-dot-active { background: #17b0c4 !important; width: 1.25rem !important; }
+        .rotate-180 { transform: rotate(180deg); }
+        .select-cta .sel-on { display: none; }
+        .selection-card.selected .select-cta { background: #17b0c4; border-color: #17b0c4; color: #ffffff; }
+        .selection-card.selected .select-cta .sel-on { display: inline; }
+        .selection-card.selected .select-cta .sel-off { display: none; }
+        @media (max-width: 767px) {
+            .custom-collapse { display: none; }
+            .custom-collapse.open { display: grid; }
+        }
         @keyframes pulseSoft { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
     </style>
 </head>
@@ -54,9 +65,17 @@
       </div>
     </header>
 
-    <main class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6 lg:h-[calc(100vh-80px)] max-w-[1840px] mx-auto w-full">
+    <main class="p-4 pb-28 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6 lg:h-[calc(100vh-80px)] max-w-[1840px] mx-auto w-full">
 
         <div class="lg:col-span-3 flex flex-col gap-5">
+          <!-- Mobile only: billing toggle centered above the Users row. Desktop keeps the switch inside the strip below. -->
+          <div class="flex md:hidden justify-center">
+              <div class="inline-flex bg-slate-200/70 rounded-full p-1 gap-1">
+                  <button type="button" id="mBillMonthly" onclick="setBilling('Monthly')" class="px-5 py-2 rounded-full text-xs font-black transition-colors bg-white text-slate-900 shadow-sm">Monthly</button>
+                  <button type="button" id="mBillAnnual" onclick="setBilling('Annual')" class="px-5 py-2 rounded-full text-xs font-black transition-colors text-slate-500">Annual<span id="mAnnualDiscTag" class="text-[#0e8a99]"></span></button>
+              </div>
+          </div>
+
           <!-- Configuration strip: co-locates Users + billing with the pricing cards they drive (like the Google Workspace pattern). -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex flex-wrap items-center justify-between gap-4">
               <div class="flex items-center gap-3">
@@ -70,7 +89,15 @@
                   <span class="hidden lg:inline text-[11px] text-slate-400">Prices update across all plans</span>
               </div>
 
-              <div class="flex items-center gap-3">
+              <!-- Mobile only: quick-pick user counts -->
+              <div class="flex md:hidden w-full gap-2">
+                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="10" onclick="setUsers(10)">10</button>
+                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="25" onclick="setUsers(25)">25</button>
+                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="50" onclick="setUsers(50)">50</button>
+                  <button type="button" class="user-chip flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600" data-n="100" onclick="setUsers(100)">100</button>
+              </div>
+
+              <div class="hidden md:flex items-center gap-3">
                   <span id="billMonthlyLbl" class="text-xs font-bold text-slate-900">Monthly</span>
                   <button type="button" id="billTrack" role="switch" aria-checked="false" onclick="toggleBilling()" class="relative w-12 h-7 rounded-full transition-colors duration-200" style="background:#cbd5e1">
                       <span id="billKnob" class="absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform duration-200"></span>
@@ -92,7 +119,7 @@
               <button type="button" class="tier-tab flex-1 py-2 rounded-xl text-xs font-black border border-slate-200 bg-white text-slate-600 transition-colors" onclick="goToTier(2)">Enterprise</button>
           </div>
 
-          <div id="tierCarousel" class="flex md:grid md:grid-cols-3 gap-4 lg:flex-1 overflow-x-auto snap-x snap-mandatory md:overflow-visible py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div id="tierCarousel" class="flex md:grid md:grid-cols-3 gap-4 lg:flex-1 overflow-x-auto snap-x snap-mandatory md:overflow-visible py-2 md:py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div class="selection-card snap-center shrink-0 w-[85%] md:w-auto bg-white p-5 rounded-2xl flex flex-col h-full" onclick="selectTier(this, 'Startup', 'Startup')">
                 <div class="flex justify-between items-start mb-3">
                     <span class="text-[10px] font-black text-[#1c2b4a] bg-slate-100 px-2 py-1 rounded">TIER 01</span>
@@ -101,6 +128,7 @@
                 <h3 class="text-lg font-bold leading-tight">Startup</h3>
                 <p class="text-[11px] text-slate-500 mb-4 italic">Core quoting for high-growth small teams.</p>
                 <div class="mb-4 tier-price" data-list="29.99" data-offering="Startup"></div>
+                <span class="select-cta md:hidden mb-4 block w-full text-center py-3 rounded-xl border border-[#17b0c4] text-[#0e8a99] text-sm font-black transition-colors"><span class="sel-off">Select plan</span><span class="sel-on">✓ Selected</span></span>
 
                 <div class="space-y-1 overflow-y-auto">
                     <div class="feature-item"><i class="fa-solid fa-check"></i>Standard CPQ Engine</div>
@@ -119,6 +147,7 @@
                 <h3 class="text-lg font-bold leading-tight">Business</h3>
                 <p class="text-[11px] text-slate-500 mb-4 italic">Full CRM integration & guided selling logic.</p>
                 <div class="mb-4 tier-price" data-list="49.99" data-offering="Business"></div>
+                <span class="select-cta md:hidden mb-4 block w-full text-center py-3 rounded-xl border border-[#17b0c4] text-[#0e8a99] text-sm font-black transition-colors"><span class="sel-off">Select plan</span><span class="sel-on">✓ Selected</span></span>
 
                 <div class="space-y-1 overflow-y-auto">
                     <div class="feature-item"><i class="fa-solid fa-check"></i>Everything in Startup</div>
@@ -138,6 +167,7 @@
                 <h3 class="text-lg font-bold leading-tight">Enterprise</h3>
                 <p class="text-[11px] text-slate-500 mb-4 italic">For complex, multi-entity global operations.</p>
                 <div class="mb-4 tier-price" data-list="69.99" data-offering="Enterprise"></div>
+                <span class="select-cta md:hidden mb-4 block w-full text-center py-3 rounded-xl border border-[#17b0c4] text-[#0e8a99] text-sm font-black transition-colors"><span class="sel-off">Select plan</span><span class="sel-on">✓ Selected</span></span>
 
                 <div class="space-y-1 overflow-y-auto">
                     <div class="feature-item"><i class="fa-solid fa-check"></i>Everything in Business</div>
@@ -152,7 +182,19 @@
 
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Mobile only: dots under the carousel -->
+          <div class="flex md:hidden justify-center gap-1.5">
+              <span class="tier-dot tier-dot-active h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+              <span class="tier-dot h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+              <span class="tier-dot h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+          </div>
+
+          <!-- Mobile only: add-ons and term start collapsed. Desktop always shows them. -->
+          <button type="button" onclick="toggleCustomize(this)" class="md:hidden w-full flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-5 py-3 text-xs font-black text-slate-700">
+              <span>Customize: add-ons &amp; contract term</span>
+              <i class="fa-solid fa-chevron-down transition-transform"></i>
+          </button>
+          <div class="custom-collapse grid-cols-1 md:grid md:grid-cols-2 gap-5">
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
                     <h4 class="text-[10px] font-black uppercase text-slate-400 mb-3 tracking-widest">Addons &amp; Services</h4>
                     <select id="addonSelect" onchange="handleAddon(this)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 ring-[#cfeef2] transition-all">
@@ -224,6 +266,17 @@
         </div>
     </main>
 
+    <!-- Mobile only: sticky summary bar so the total and Generate button stay visible while scrolling -->
+    <div class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 shadow-2xl">
+        <div>
+            <p class="text-[9px] font-black uppercase tracking-widest text-[#4dd0dd]">Avg. monthly</p>
+            <p id="mBarMonthly" class="text-xl font-black">$0</p>
+        </div>
+        <button id="mGenerateBtn" type="button" onclick="handleGenerateClick()" disabled class="bg-[#17b0c4] disabled:bg-slate-700 disabled:cursor-not-allowed px-5 py-3 rounded-xl font-bold text-sm active:scale-95 transition-all">
+            <span id="mGenLabel">Generate Proposal</span>
+        </button>
+    </div>
+
     <script>
         // ---- Relay config -------------------------------------------------------------
         // This demo used to proxy through Pipedream straight to DealHub's live Headless
@@ -262,6 +315,7 @@
                 btn.classList.remove('bg-green-600', 'hover:bg-green-700');
                 btn.classList.add('bg-[#17b0c4]', 'hover:bg-[#149cad]');
             }
+            syncMobileBar();
         }
 
         // Animated progress fill inside the Generate button while publishing.
@@ -299,6 +353,7 @@
 
         function updateUserCount(v) {
             state.users = parseInt(v) || 0;
+            syncUserChips();
             updateTierPricing();
             schedulePricing(true, false);
         }
@@ -395,6 +450,7 @@
                 document.getElementById('disc-row').classList.remove('flex');
                 document.getElementById('annualDiscTag').innerText = '';
             }
+            syncBillSeg(annual);
             schedulePricing(true, true);
         }
 
@@ -413,6 +469,7 @@
             el.classList.add('selected');
             state.tier = { label, value };
             document.getElementById('generateBtn').disabled = false;
+            syncMobileBar();
             schedulePricing(false, true);
         }
 
@@ -586,6 +643,7 @@
                 discRow.classList.remove('flex');
                 annualTag.innerText = '';
             }
+            syncMobileBar();
         }
 
         // ---- Generate Proposal (DealHub publish + DealRoom, via the relay) -----------
@@ -595,6 +653,7 @@
             btn.disabled = true;
             document.getElementById('genLabel').innerText = 'Publishing DealRoom...';
             startPublishProgress();
+            syncMobileBar();
             setError(null);
 
             const requestData = {
@@ -633,6 +692,7 @@
             } finally {
                 finishPublishProgress();
                 btn.disabled = false;
+                syncMobileBar();
             }
         }
         // ---- Mobile tier carousel: tabs follow the swipe position ----------------------
@@ -645,6 +705,43 @@
             tierTabs.forEach((t, n) => {
                 t.classList.toggle('tier-tab-active', n === i);
             });
+            document.querySelectorAll('.tier-dot').forEach((d, n) => {
+                d.classList.toggle('tier-dot-active', n === i);
+            });
+        }
+
+        // ---- Mobile-only helpers ----------------------------------------------------------
+        function billSegClass(active) {
+            return 'px-5 py-2 rounded-full text-xs font-black transition-colors ' + (active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500');
+        }
+        function syncBillSeg(annual) {
+            document.getElementById('mBillMonthly').className = billSegClass(!annual);
+            document.getElementById('mBillAnnual').className = billSegClass(annual);
+            document.getElementById('mAnnualDiscTag').innerText = annual ? document.getElementById('annualDiscTag').innerText : '';
+        }
+        // Mirror the summary's total, Generate button and annual tag into the sticky bar.
+        function syncMobileBar() {
+            const main = document.getElementById('generateBtn');
+            const bar = document.getElementById('mGenerateBtn');
+            bar.disabled = main.disabled;
+            document.getElementById('mGenLabel').innerText = document.getElementById('genLabel').innerText;
+            bar.classList.toggle('bg-green-600', !!dealroomLink);
+            bar.classList.toggle('bg-[#17b0c4]', !dealroomLink);
+            document.getElementById('mBarMonthly').innerText = document.getElementById('final-monthly').innerText;
+            document.getElementById('mAnnualDiscTag').innerText = document.getElementById('annualDiscTag').innerText;
+        }
+        function setUsers(n) {
+            document.getElementById('userCount').value = n;
+            updateUserCount(n);
+        }
+        function syncUserChips() {
+            document.querySelectorAll('.user-chip').forEach(b => {
+                b.classList.toggle('chip-active', Number(b.dataset.n) === state.users);
+            });
+        }
+        function toggleCustomize(btn) {
+            btn.nextElementSibling.classList.toggle('open');
+            btn.querySelector('i').classList.toggle('rotate-180');
         }
         tierCarousel.addEventListener('scroll', () => {
             const box = tierCarousel.getBoundingClientRect();
@@ -661,6 +758,15 @@
         // ---- Init -------------------------------------------------------------------
         updateTierPricing();
         fetchTierPrices();
+        syncUserChips();
+        syncBillSeg(false);
+        if (window.matchMedia('(max-width: 767px)').matches) {
+            // Mobile only: preselect Business (Most Popular) so the summary and total show right away.
+            const biz = tierCarousel.children[1];
+            selectTier(biz, 'Business', 'Business');
+            setActiveTab(1);
+            biz.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        }
     </script>
 </body>
 </html>
