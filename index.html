@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DealHub | SaaS Configurator</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231e293b'/%3E%3Cg transform='translate(18,28) scale(0.53)'%3E%3Cpath d='M22,90 C43.6,90 46,6 70,6 C94,6 96.4,90 118,90 Z' fill='%237b93e0'/%3E%3Cpath d='M2,90 C19.1,90 21,34 40,34 C59,34 60.9,90 78,90 Z' fill='%2317b0c4'/%3E%3C/g%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { max-height: 100vh; overflow: hidden; } /* Locks to one page for 23" screens */
+        .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+        .selection-card { transition: all 0.2s ease; border: 2px solid #e2e8f0; cursor: pointer; }
+        .selected { border-color: #17b0c4 !important; background-color: #f0fbfc; box-shadow: 0 0 0 3px rgba(23, 176, 196, 0.15); }
+        .feature-item { font-size: 0.75rem; color: #64748b; margin-bottom: 2px; }
+        .feature-item i { color: #17b0c4; margin-right: 6px; width: 12px; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .pulse-soft { animation: pulseSoft 1.2s ease-in-out infinite; }
+        @keyframes pulseSoft { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900">
+
+    <!--
+      Navy header with the new white "smart pricing" lockup. The "m" is replaced by the
+      brand hills (front hill teal, back hill periwinkle) so it reads on the dark bar
+      without a white box. Rendered as inline vector — no external logo file needed.
+    -->
+    <header class="gradient-bg py-4 px-6 relative shadow-md">
+        <!-- thin brand accent along the bottom edge -->
+        <div class="absolute bottom-0 left-0 h-[3px] w-full bg-gradient-to-r from-[#17b0c4] via-[#7b93e0] to-transparent opacity-90"></div>
+
+      <div class="max-w-[1840px] mx-auto flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <!-- smart pricing lockup (inline vector — white text + brand hills for the "m"). No external logo file needed. -->
+            <div style="display:flex; align-items:baseline; font-family:'Poppins',sans-serif; font-weight:700; font-size:30px; line-height:1; color:#ffffff; letter-spacing:-0.01em;">
+                <span>s</span>
+                <svg viewBox="0 0 120 90" style="height:0.92em; width:auto; margin:0 -0.03em; align-self:baseline;" aria-hidden="true">
+                    <path d="M22,90 C43.6,90 46,6 70,6 C94,6 96.4,90 118,90 Z" fill="#7b93e0"></path>
+                    <path d="M2,90 C19.1,90 21,34 40,34 C59,34 60.9,90 78,90 Z" fill="#17b0c4"></path>
+                </svg>
+                <span>art</span>
+                <span style="margin-left:0.26em; font-weight:600;">pricing</span>
+            </div>
+            <span class="hidden md:flex items-center pl-4 border-l border-white/15 text-slate-400 text-[11px] font-bold uppercase tracking-[0.2em]">Configurator</span>
+        </div>
+
+        <div class="hidden md:block text-slate-400 text-[11px] font-semibold">Build a quote in seconds</div>
+      </div>
+    </header>
+
+    <main class="p-6 grid grid-cols-4 gap-6 h-[calc(100vh-80px)] max-w-[1840px] mx-auto w-full">
+
+        <div class="col-span-3 flex flex-col gap-5">
+          <!-- Configuration strip: co-locates Users + billing with the pricing cards they drive (like the Google Workspace pattern). -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                  <span class="text-xs font-black uppercase tracking-wide text-[#0e8a99] bg-[#e6f7f9] px-2.5 py-1 rounded-md">Users</span>
+                  <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden">
+                      <button type="button" onclick="stepUsers(-1)" class="w-9 h-9 flex items-center justify-center text-slate-500 hover:bg-slate-100 active:bg-slate-200 transition-colors" aria-label="Decrease users"><i class="fa-solid fa-minus text-xs"></i></button>
+                      <input type="number" id="userCount" value="10" min="1" oninput="updateUserCount(this.value)"
+                             class="w-14 h-9 text-center font-bold text-sm text-slate-900 outline-none border-x border-slate-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                      <button type="button" onclick="stepUsers(1)" class="w-9 h-9 flex items-center justify-center text-slate-500 hover:bg-slate-100 active:bg-slate-200 transition-colors" aria-label="Increase users"><i class="fa-solid fa-plus text-xs"></i></button>
+                  </div>
+                  <span class="hidden lg:inline text-[11px] text-slate-400">Prices update across all plans</span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                  <span id="billMonthlyLbl" class="text-xs font-bold text-slate-900">Monthly</span>
+                  <button type="button" id="billTrack" role="switch" aria-checked="false" onclick="toggleBilling()" class="relative w-12 h-7 rounded-full transition-colors duration-200" style="background:#cbd5e1">
+                      <span id="billKnob" class="absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform duration-200"></span>
+                  </button>
+                  <span id="billAnnualLbl" class="text-xs font-bold text-slate-400">Annual<span id="annualDiscTag" class="text-[#0e8a99]"></span></span>
+                  <span class="group relative inline-flex items-center">
+                      <i class="fa-solid fa-circle-info text-[10px] text-slate-400 cursor-help"></i>
+                      <span class="hidden group-hover:block absolute z-20 top-full mt-2 right-0 w-56 bg-slate-900 text-white text-[10px] font-normal leading-snug p-2 rounded-lg shadow-lg">
+                          Annual billing is discounted live by DealHub based on term, payment frequency &amp; volume. Toggle to see your rate.
+                      </span>
+                  </span>
+              </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 flex-1">
+            <div class="selection-card bg-white p-5 rounded-2xl flex flex-col h-full" onclick="selectTier(this, 'Startup', 'Startup')">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-[10px] font-black text-[#1c2b4a] bg-slate-100 px-2 py-1 rounded">TIER 01</span>
+                    <i class="fa-solid fa-paper-plane text-slate-300"></i>
+                </div>
+                <h3 class="text-lg font-bold leading-tight">Startup</h3>
+                <p class="text-[11px] text-slate-500 mb-4 italic">Core quoting for high-growth small teams.</p>
+                <div class="mb-4 tier-price" data-list="29.99" data-offering="Startup"></div>
+
+                <div class="space-y-1 overflow-y-auto">
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Standard CPQ Engine</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Branded PDF Output</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Email Templates</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Standard Approvals</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Help Center Access</div>
+                </div>
+            </div>
+
+            <div class="selection-card bg-white p-5 rounded-2xl flex flex-col h-full relative shadow-[0_16px_40px_-12px_rgba(23,176,196,0.35)]" onclick="selectTier(this, 'Business', 'Business')">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-black text-white px-3 py-1.5 rounded-full shadow-[0_6px_16px_-4px_rgba(23,176,196,0.6)]" style="background:linear-gradient(90deg,#17b0c4,#1c2b4a)"><i class="fa-solid fa-star text-white text-[9px]"></i>MOST POPULAR</span>
+                    <i class="fa-solid fa-bolt text-[#17b0c4]"></i>
+                </div>
+                <h3 class="text-lg font-bold leading-tight">Business</h3>
+                <p class="text-[11px] text-slate-500 mb-4 italic">Full CRM integration & guided selling logic.</p>
+                <div class="mb-4 tier-price" data-list="49.99" data-offering="Business"></div>
+
+                <div class="space-y-1 overflow-y-auto">
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Everything in Startup</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>CRM Bi-directional Sync</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Interactive DealRooms</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Advanced Approval Flows</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>E-Signature Integration</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Custom Document Rules</div>
+                </div>
+            </div>
+
+            <div class="selection-card bg-white p-5 rounded-2xl flex flex-col h-full" onclick="selectTier(this, 'Enterprise', 'Enterprise')">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-[10px] font-black text-slate-600 bg-slate-100 px-2 py-1 rounded">UNLIMITED</span>
+                    <i class="fa-solid fa-crown text-amber-500"></i>
+                </div>
+                <h3 class="text-lg font-bold leading-tight">Enterprise</h3>
+                <p class="text-[11px] text-slate-500 mb-4 italic">For complex, multi-entity global operations.</p>
+                <div class="mb-4 tier-price" data-list="69.99" data-offering="Enterprise"></div>
+
+                <div class="space-y-1 overflow-y-auto">
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Everything in Business</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Multi-Entity Billing</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Custom API & Webhooks</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Dedicated Success Rep</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>White-Glove Support</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Usage-Based Logic</div>
+                    <div class="feature-item"><i class="fa-solid fa-check"></i>Advanced Security/SSO</div>
+                </div>
+            </div>
+
+          </div>
+
+          <div class="grid grid-cols-2 gap-5">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <h4 class="text-[10px] font-black uppercase text-slate-400 mb-3 tracking-widest">Addons &amp; Services</h4>
+                    <select id="addonSelect" onchange="handleAddon(this)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 ring-[#cfeef2] transition-all">
+                        <option value="">+ Add Module or Service...</option>
+                        <option value="Developer Dashboard (Add On)">Developer Dashboard (Add On)</option>
+                        <option value="Owlbot AI (Add On)">Owlbot AI (Add On)</option>
+                    </select>
+                    <div id="addonTags" class="flex flex-wrap gap-2 mt-3 empty:mt-0 content-start"></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <h4 class="text-[10px] font-black uppercase text-slate-400 mb-3 tracking-widest">Contract Duration</h4>
+                    <select onchange="setTerm(this.value)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                        <option value="12">12 Months (Standard)</option>
+                        <option value="24">24 Months</option>
+                        <option value="36">36 Months</option>
+                    </select>
+                </div>
+          </div>
+        </div>
+
+        <div class="col-span-1 h-full">
+            <div class="bg-slate-900 rounded-3xl h-full flex flex-col text-white shadow-2xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-bold tracking-tight">Deal Summary</h2>
+                    <span id="termTag" class="text-[9px] bg-[#17b0c4] px-2 py-0.5 rounded font-black uppercase">12 MO</span>
+                </div>
+
+                <div id="line-items" class="flex-grow space-y-4 overflow-y-auto pr-2 mb-6">
+                    <p class="text-[11px] text-slate-500 italic">Select a tier to see live DealHub pricing.</p>
+                </div>
+
+                <div class="border-t border-slate-800 pt-4 space-y-3">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>Quote ID:</span>
+                        <span id="quote-id" class="font-bold text-white">—</span>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>Avg. Monthly:</span>
+                        <span id="final-monthly" class="font-bold text-white">$0</span>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>Net / User / Mo:</span>
+                        <span id="net-per-user" class="font-bold text-white">$0</span>
+                    </div>
+                    <div id="disc-row" class="hidden justify-between text-[11px] text-green-400">
+                        <span class="flex items-center gap-1">
+                            <span>Annual Discount</span>
+                            <span class="group relative inline-flex items-center">
+                                <i class="fa-solid fa-circle-info text-[9px] opacity-70 cursor-help"></i>
+                                <span class="hidden group-hover:block absolute z-20 bottom-full mb-2 left-0 w-52 bg-slate-800 text-white text-[10px] normal-case font-normal leading-snug p-2 rounded-lg shadow-lg">
+                                    Live discount returned by DealHub for this exact configuration (term, payment frequency & volume).
+                                </span>
+                            </span>
+                        </span>
+                        <span id="disc-amt">-$0</span>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-2xl mt-4 text-center">
+                        <p class="text-[9px] font-black text-[#4dd0dd] uppercase tracking-widest mb-1">Total Contract Value</p>
+                        <p id="tcv" class="text-3xl font-black text-white">$0</p>
+                    </div>
+                    <button id="generateBtn" onclick="handleGenerateClick()" disabled class="relative overflow-hidden w-full bg-[#17b0c4] hover:bg-[#149cad] disabled:bg-slate-700 disabled:cursor-not-allowed py-4 rounded-xl font-bold text-sm transition-all shadow-lg active:scale-95">
+                        <span id="genProgress" class="absolute inset-y-0 left-0 w-0 bg-white/25" style="transition: width 0.25s linear;"></span>
+                        <span id="genLabel" class="relative z-10">Generate Proposal</span>
+                    </button>
+                    <p id="error-msg" class="text-[11px] text-red-400 hidden"></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ---- Relay config -------------------------------------------------------------
+        // This demo used to proxy through Pipedream straight to DealHub's live Headless
+        // API. DealHub's real API (api.dealhub.io) sends no CORS headers at all and
+        // requires a secret Bearer token, so a browser can never call it directly - some
+        // server has to sit in between. RELAY_BASE_URL now points at a small Cloudflare
+        // Worker (see dealhub-relay-worker.js) that plays that exact role: it holds the
+        // real token server-side, forwards these two calls to DealHub unmodified, and
+        // reshapes the response (line_items -> products, flattens quantity/duration) -
+        // the same job Pipedream used to do. The real token lives ONLY in the Worker's
+        // encrypted secret, never in this file.
+        const RELAY_BASE_URL = 'https://dealhub-saas-demo-relay.haim-pack.workers.dev';
+        const SHOW_PRICING_URL = RELAY_BASE_URL + '/api/v1/quote/simulate';
+        const GENERATE_OFFER_URL = RELAY_BASE_URL + '/api/v1/quote/generate';
+
+        // Opportunity ID: override per-demo via ?oppId=... in the page URL, otherwise falls back to the demo default.
+        const params = new URLSearchParams(window.location.search);
+        const EXTERNAL_OPPORTUNITY_ID = params.get('oppId') || '006Ek00000TmlghIAB';
+
+        // ---- App state --------------------------------------------------------------
+        let state = { tier: null, users: 10, addons: [], billing: 'Monthly', term: 12 };
+        let pricingDebounce = null;
+        let pricingRequestId = 0;
+        let dealroomLink = null;
+        const summaryCache = new Map(); // config-key -> API response, so re-selecting a priced config is instant
+
+        function setButtonMode(mode) {
+            const btn = document.getElementById('generateBtn');
+            const label = document.getElementById('genLabel');
+            if (mode === 'dealroom') {
+                label.innerText = 'View/Sign DealRoom';
+                btn.classList.remove('bg-[#17b0c4]', 'hover:bg-[#149cad]');
+                btn.classList.add('bg-green-600', 'hover:bg-green-700');
+            } else {
+                label.innerText = 'Generate Proposal';
+                btn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                btn.classList.add('bg-[#17b0c4]', 'hover:bg-[#149cad]');
+            }
+        }
+
+        // Animated progress fill inside the Generate button while publishing.
+        let publishProgressTimer = null;
+        function startPublishProgress() {
+            const bar = document.getElementById('genProgress');
+            let pct = 0;
+            bar.style.transition = 'width 0.25s linear';
+            bar.style.width = '0%';
+            clearInterval(publishProgressTimer);
+            // Creep toward ~90% while we wait on the network; final 10% snaps on completion.
+            publishProgressTimer = setInterval(() => {
+                pct += Math.max(1, (90 - pct) * 0.12);
+                if (pct >= 90) pct = 90;
+                bar.style.width = pct + '%';
+            }, 220);
+        }
+        function finishPublishProgress() {
+            const bar = document.getElementById('genProgress');
+            clearInterval(publishProgressTimer);
+            bar.style.width = '100%';
+            setTimeout(() => {
+                bar.style.transition = 'none';
+                bar.style.width = '0%';
+            }, 350);
+        }
+
+        function handleGenerateClick() {
+            if (dealroomLink) {
+                window.open(dealroomLink, '_blank');
+            } else {
+                generateProposal();
+            }
+        }
+
+        function updateUserCount(v) {
+            state.users = parseInt(v) || 0;
+            updateTierPricing();
+            schedulePricing(true, false);
+        }
+
+        function stepUsers(delta) {
+            const inp = document.getElementById('userCount');
+            let v = (parseInt(inp.value) || 0) + delta;
+            if (v < 1) v = 1;
+            inp.value = v;
+            updateUserCount(v);
+        }
+
+        // DealHub volume discount (per user/mo), used only for the instant on-screen estimate.
+        //   0–10 users: $0   ·   11–50: $5   ·   51–100: $10   ·   101+: $15
+        // The exact price (which also includes the contract-term discount) is fetched live from DealHub.
+        function volumeDiscount(users) {
+            if (users >= 101) return 15;
+            if (users >= 51) return 10;
+            if (users >= 11) return 5;
+            return 0;
+        }
+
+        // Paint one card's price block from an effective per-user/mo price.
+        function paintTierCard(el, eff) {
+            const n = state.users || 0;
+            const list = parseFloat(el.dataset.list);
+            const money = v => '$' + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const total = eff * n;
+            const off = list - eff;
+            if (off > 0.005) {
+                el.innerHTML = `
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl font-black">$${eff.toFixed(2)}</span>
+                        <span class="text-sm text-slate-400 line-through">$${list.toFixed(2)}</span>
+                        <span class="text-xs font-normal text-slate-400">/mo/user</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-semibold mt-1">${n} users = ${money(total)}/mo</p>
+                    <p class="text-[10px] font-bold text-[#0e8a99] mt-0.5"><i class="fa-solid fa-tags mr-1"></i>${money(off)}/user off list</p>`;
+            } else {
+                el.innerHTML = `
+                    <div class="text-2xl font-black">$${list.toFixed(2)}<span class="text-xs font-normal text-slate-400">/mo/user</span></div>
+                    <p class="text-[11px] text-slate-500 font-semibold mt-1">${n} user${n === 1 ? '' : 's'} = ${money(total)}/mo</p>`;
+            }
+        }
+
+        // Instant estimate (volume discount only) — exact at the 12-mo term; refined by the live fetch.
+        function updateTierPricing() {
+            const disc = volumeDiscount(state.users || 0);
+            document.querySelectorAll('.tier-price').forEach(el => {
+                const list = parseFloat(el.dataset.list);
+                paintTierCard(el, Math.max(0, list - disc));
+            });
+        }
+
+        // Live per-card pricing: real per-user/mo net from DealHub for every tier (includes term discount).
+        let tierPriceReqId = 0;
+        async function fetchTierPrices() {
+            const reqId = ++tierPriceReqId;
+            const users = state.users || 0;
+            if (users < 1) return;
+            const offerings = ['Startup', 'Business', 'Enterprise'];
+            const mk = off => ({ geo_code: "US", currency: "USD", line_item_details: "all", quote_data: [{ group_id: "api", questions: [{ users, term_duration: state.term, payment: state.billing, offering: off }] }] });
+            try {
+                const results = await Promise.all(offerings.map(async off => {
+                    const r = await fetch(SHOW_PRICING_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mk(off)) });
+                    const d = await r.json();
+                    const pkg = (d.products || []).find(p => /package/i.test(p.name)) || (d.products || [])[0];
+                    return { off, eff: pkg ? pkg.net_price / (pkg.quantity * pkg.duration) : null };
+                }));
+                if (reqId !== tierPriceReqId) return; // superseded by a newer change
+                const map = {};
+                results.forEach(x => map[x.off] = x.eff);
+                document.querySelectorAll('.tier-price').forEach(el => {
+                    const eff = map[el.dataset.offering];
+                    if (eff != null) paintTierCard(el, eff);
+                    el.classList.remove('pulse-soft');
+                });
+            } catch (e) {
+                document.querySelectorAll('.tier-price').forEach(el => el.classList.remove('pulse-soft'));
+            }
+        }
+
+        function setBilling(t) {
+            state.billing = t;
+            const annual = t === 'Annual';
+            const track = document.getElementById('billTrack');
+            track.style.background = annual ? '#17b0c4' : '#cbd5e1';
+            track.setAttribute('aria-checked', annual ? 'true' : 'false');
+            document.getElementById('billKnob').style.transform = annual ? 'translateX(20px)' : 'translateX(0)';
+            document.getElementById('billMonthlyLbl').className = annual ? 'text-xs font-bold text-slate-400' : 'text-xs font-bold text-slate-900';
+            document.getElementById('billAnnualLbl').className = annual ? 'text-xs font-bold text-slate-900' : 'text-xs font-bold text-slate-400';
+            if (!annual) {
+                document.getElementById('disc-row').classList.add('hidden');
+                document.getElementById('disc-row').classList.remove('flex');
+                document.getElementById('annualDiscTag').innerText = '';
+            }
+            schedulePricing(true, true);
+        }
+
+        function toggleBilling() {
+            setBilling(state.billing === 'Annual' ? 'Monthly' : 'Annual');
+        }
+
+        function setTerm(v) {
+            state.term = parseInt(v);
+            document.getElementById('termTag').innerText = v + ' MO';
+            schedulePricing(true, true);
+        }
+
+        function selectTier(el, label, value) {
+            document.querySelectorAll('.selection-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            state.tier = { label, value };
+            document.getElementById('generateBtn').disabled = false;
+            schedulePricing(false, true);
+        }
+
+        function handleAddon(s) {
+            if (!s.value) return;
+            if (!state.addons.includes(s.value)) {
+                state.addons.push(s.value);
+                renderTags();
+                schedulePricing(false, true);
+            }
+            s.value = "";
+        }
+
+        function removeAddon(name) {
+            state.addons = state.addons.filter(a => a !== name);
+            renderTags();
+            schedulePricing(false, true);
+        }
+
+        function renderTags() {
+            document.getElementById('addonTags').innerHTML = state.addons.map(a => `
+                <div class="bg-slate-100 text-slate-700 px-2 py-1 rounded flex items-center gap-2 text-[10px] font-bold">
+                    ${a} <i class="fa-solid fa-xmark cursor-pointer" onclick="removeAddon('${a}')"></i>
+                </div>`).join('');
+        }
+
+        function buildOfferingString() {
+            return [state.tier.value, ...state.addons].join(';');
+        }
+
+        function buildQuestions() {
+            return [{
+                users: state.users,
+                term_duration: state.term,
+                payment: state.billing,
+                offering: buildOfferingString()
+            }];
+        }
+
+        function setError(msg) {
+            const el = document.getElementById('error-msg');
+            if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+            else { el.textContent = ''; el.classList.add('hidden'); }
+        }
+
+        // ---- Live pricing (DealHub "Show Pricing", via the relay) --------------------
+        // refreshCards=true only when an input that affects the per-tier card prices changed
+        // (users, billing frequency, contract term). Tier selection & add-ons don't move card
+        // prices, so they refresh the summary only.
+        // immediate=true for discrete clicks (tier, add-on, billing, term) so they fire at once;
+        // the debounce exists only to coalesce fast keystrokes in the users field.
+        function schedulePricing(refreshCards, immediate) {
+            // Any change to the configuration invalidates a previously generated DealRoom link.
+            if (dealroomLink) {
+                dealroomLink = null;
+                setButtonMode('default');
+            }
+            if (refreshCards) {
+                updateTierPricing(); // instant estimate
+                document.querySelectorAll('.tier-price').forEach(el => el.classList.add('pulse-soft'));
+            }
+            const run = async () => {
+                // Priority: the summary is the number the rep is waiting on — fire it first and
+                // let it complete before the (less time-critical) per-tier card refresh, so the
+                // summary call doesn't contend with other requests on the same endpoint.
+                if (state.tier) {
+                    await fetchPricing();        // selected-tier summary (served from cache when unchanged)
+                }
+                if (refreshCards) fetchTierPrices();  // refresh per-tier card prices only when they changed
+            };
+            clearTimeout(pricingDebounce);
+            if (immediate) { run(); }
+            else { pricingDebounce = setTimeout(run, 350); }
+        }
+
+        async function fetchPricing() {
+            const thisRequestId = ++pricingRequestId;
+            setError(null);
+
+            // Serve identical configurations from cache — no network round-trip, instant render.
+            const cacheKey = JSON.stringify({ t: state.tier && state.tier.value, u: state.users, term: state.term, bill: state.billing, add: [...state.addons].sort() });
+            if (summaryCache.has(cacheKey)) {
+                renderSummary(summaryCache.get(cacheKey));
+                document.getElementById('line-items').classList.remove('pulse-soft');
+                return;
+            }
+            document.getElementById('line-items').classList.add('pulse-soft');
+
+            const requestData = {
+                geo_code: "US",
+                currency: "USD",
+                line_item_details: "all",
+                quote_data: [{ group_id: "api", questions: buildQuestions() }]
+            };
+
+            try {
+                const response = await fetch(SHOW_PRICING_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+                const data = await response.json();
+                if (thisRequestId !== pricingRequestId) return; // a newer request superseded this one
+                if (!response.ok) {
+                    setError('Pricing error: ' + (data.error || response.status));
+                    return;
+                }
+                summaryCache.set(cacheKey, data);
+                renderSummary(data);
+            } catch (err) {
+                if (thisRequestId !== pricingRequestId) return;
+                setError('Pricing error: ' + err.message + ' — did you paste your Cloudflare Worker URL into RELAY_BASE_URL?');
+            } finally {
+                if (thisRequestId === pricingRequestId) {
+                    document.getElementById('line-items').classList.remove('pulse-soft');
+                }
+            }
+        }
+
+        function renderSummary(data) {
+            const products = data.products || [];
+            const totalNet = products.reduce((acc, p) => acc + (p.net_price || 0), 0);
+            const monthlyAvg = state.term ? totalNet / state.term : totalNet;
+
+            // Live discount: derived from DealHub's per-line "total_discount" (%), returned directly by the real API.
+            const totalList = products.reduce((acc, p) => {
+                const pct = typeof p.total_discount === 'number' ? p.total_discount : 0;
+                const listForItem = pct < 100 ? (p.net_price || 0) / (1 - pct / 100) : (p.net_price || 0);
+                return acc + listForItem;
+            }, 0);
+            const discountAmount = Math.max(0, totalList - totalNet);
+            const discountPercent = totalList > 0 ? (discountAmount / totalList * 100) : 0;
+
+            document.getElementById('line-items').innerHTML = products.length
+                ? [...products].sort((a, b) => {
+                    // Group order: plan/package (0) → add-ons (1) → onboarding always last (2).
+                    const rank = p => /onboarding/i.test(p.name) ? 2 : (/package/i.test(p.name) ? 0 : 1);
+                    return rank(a) - rank(b) || (b.net_price || 0) - (a.net_price || 0);
+                }).map(p => {
+                    const isOnboarding = /onboarding/i.test(p.name);
+                    const sub = isOnboarding
+                        ? 'One-time fee &middot; 10% of subscription total'
+                        : `${p.duration} mo x ${p.quantity} users`;
+                    return `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-sm">${p.name}</p>
+                            <p class="text-[10px] ${isOnboarding ? 'text-[#4dd0dd] italic' : 'text-slate-500'}">${sub}</p>
+                        </div>
+                        <p class="font-bold">$${Math.round(p.net_price).toLocaleString()}</p>
+                    </div>`;
+                }).join('')
+                : `<p class="text-[11px] text-slate-500 italic">No pricing returned for this configuration.</p>`;
+
+            const netPerUser = state.users > 0 ? monthlyAvg / state.users : 0;
+
+            document.getElementById('quote-id').innerText = data.quote_id || '—';
+            document.getElementById('final-monthly').innerText = `$${Math.round(monthlyAvg).toLocaleString()}`;
+            document.getElementById('net-per-user').innerText = `$${netPerUser.toFixed(2)}`;
+            document.getElementById('tcv').innerText = `$${Math.round(totalNet).toLocaleString()}`;
+
+            const discRow = document.getElementById('disc-row');
+            const annualTag = document.getElementById('annualDiscTag');
+            if (state.billing === 'Annual' && discountAmount > 0.5) {
+                discRow.classList.remove('hidden');
+                discRow.classList.add('flex');
+                document.getElementById('disc-amt').innerText = `-$${Math.round(discountAmount).toLocaleString()}`;
+                annualTag.innerText = ` (-${Math.round(discountPercent)}%)`;
+            } else {
+                discRow.classList.add('hidden');
+                discRow.classList.remove('flex');
+                annualTag.innerText = '';
+            }
+        }
+
+        // ---- Generate Proposal (DealHub publish + DealRoom, via the relay) -----------
+        async function generateProposal() {
+            if (!state.tier) return;
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            document.getElementById('genLabel').innerText = 'Publishing DealRoom...';
+            startPublishProgress();
+            setError(null);
+
+            const requestData = {
+                request_action: "publish",
+                external_opportunity_id: EXTERNAL_OPPORTUNITY_ID,
+                line_item_details: "all",
+                quote_name: "DealHub SaaS Demo",
+                dealroom_publish_name: "DealRoom",
+                document_type: "DealRoom",
+                quote_data: [{ group_id: "api", questions: buildQuestions() }]
+            };
+
+            try {
+                const response = await fetch(GENERATE_OFFER_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    setError('Generate Proposal error: ' + (data.error || response.status));
+                    setButtonMode('default');
+                    return;
+                }
+                renderSummary(data);
+                if (data.dealroom) {
+                    dealroomLink = data.dealroom;
+                    setButtonMode('dealroom');
+                } else {
+                    setError('No DealRoom link returned.');
+                    setButtonMode('default');
+                }
+            } catch (err) {
+                setError('Generate Proposal error: ' + err.message + ' — did you paste your Cloudflare Worker URL into RELAY_BASE_URL?');
+                setButtonMode('default');
+            } finally {
+                finishPublishProgress();
+                btn.disabled = false;
+            }
+        }
+        // ---- Init -------------------------------------------------------------------
+        updateTierPricing();
+        fetchTierPrices();
+    </script>
+</body>
+</html>
