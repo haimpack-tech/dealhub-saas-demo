@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { max-height: 100vh; overflow: hidden; } /* Locks to one page for 23" screens */
+        @media (min-width: 1024px) { body { max-height: 100vh; overflow: hidden; } } /* Locks to one page on desktop screens only */
         .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
         .selection-card { transition: all 0.2s ease; border: 2px solid #e2e8f0; cursor: pointer; }
         .selected { border-color: #17b0c4 !important; background-color: #f0fbfc; box-shadow: 0 0 0 3px rgba(23, 176, 196, 0.15); }
@@ -53,11 +53,11 @@
       </div>
     </header>
 
-    <main class="p-6 grid grid-cols-4 gap-6 h-[calc(100vh-80px)] max-w-[1840px] mx-auto w-full">
+    <main class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6 lg:h-[calc(100vh-80px)] max-w-[1840px] mx-auto w-full">
 
-        <div class="col-span-3 flex flex-col gap-5">
+        <div class="lg:col-span-3 flex flex-col gap-5">
           <!-- Configuration strip: co-locates Users + billing with the pricing cards they drive (like the Google Workspace pattern). -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex items-center justify-between gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex flex-wrap items-center justify-between gap-4">
               <div class="flex items-center gap-3">
                   <span class="text-xs font-black uppercase tracking-wide text-[#0e8a99] bg-[#e6f7f9] px-2.5 py-1 rounded-md">Users</span>
                   <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden">
@@ -84,7 +84,7 @@
               </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-4 flex-1">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 lg:flex-1">
             <div class="selection-card bg-white p-5 rounded-2xl flex flex-col h-full" onclick="selectTier(this, 'Startup', 'Startup')">
                 <div class="flex justify-between items-start mb-3">
                     <span class="text-[10px] font-black text-[#1c2b4a] bg-slate-100 px-2 py-1 rounded">TIER 01</span>
@@ -144,7 +144,7 @@
 
           </div>
 
-          <div class="grid grid-cols-2 gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
                     <h4 class="text-[10px] font-black uppercase text-slate-400 mb-3 tracking-widest">Addons &amp; Services</h4>
                     <select id="addonSelect" onchange="handleAddon(this)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 ring-[#cfeef2] transition-all">
@@ -166,8 +166,8 @@
           </div>
         </div>
 
-        <div class="col-span-1 h-full">
-            <div class="bg-slate-900 rounded-3xl h-full flex flex-col text-white shadow-2xl p-6">
+        <div class="col-span-1 lg:h-full">
+            <div class="bg-slate-900 rounded-3xl lg:h-full flex flex-col text-white shadow-2xl p-6">
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="font-bold tracking-tight">Deal Summary</h2>
                     <span id="termTag" class="text-[9px] bg-[#17b0c4] px-2 py-0.5 rounded font-black uppercase">12 MO</span>
